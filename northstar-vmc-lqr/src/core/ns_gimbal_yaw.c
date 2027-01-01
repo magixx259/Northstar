@@ -101,18 +101,26 @@ void ns_gimbal_yaw_init(ns_gimbal_yaw_t *y) {
     if (y == NULL) return;
     memset(y, 0, sizeof(*y));
 
-    /* Exact Falcon_sentry Yaw tuning parameters */
+    /* Outer loop, friction and viscous terms: Falcon_sentry values.
+     * Velocity loop and inertia FF rescaled for the Northstar head (2027-01-02):
+     * replaying the 2027-01-02 vision tracking log through this controller fits
+     * J ~= 0.030 kg*m^2 (sentry 0.0127). With the sentry gains the velocity loop
+     * (mit_kd + vel_kp) / J fell from ~11.5 Hz to ~4.9 Hz, too close to the 2.5 Hz
+     * outer loop; the head overshot 2x at 4.4 Hz while chasing a spinning target.
+     * mit_kd and vel_kp are scaled by 0.030 / 0.0127 to restore ~11.5 Hz; vel_ki is
+     * doubled (the low end of the 0.025..0.035 fit; the model shows no difference).
+     * Sentry values: vel_kp 0.32, vel_ki 8.0, mit_kd 0.60, inertia 0.0127170544. */
     y->cfg.world_kp        = 16.0f;
     y->cfg.world_ki        = 0.8f;
     y->cfg.world_kd        = 0.18f;
     y->cfg.stick_dps       = 235.0f;
     y->cfg.chassis_ff_gain = 1.00f;
-    y->cfg.vel_kp          = 0.32f;
-    y->cfg.vel_ki          = 8.0f;
+    y->cfg.vel_kp          = 0.77f;
+    y->cfg.vel_ki          = 16.0f;
     y->cfg.vel_imax        = 1.0f;
-    y->cfg.mit_kd          = 0.60f;
+    y->cfg.mit_kd          = 1.45f;
     y->cfg.torque_max      = 4.5f;
-    y->cfg.inertia_kgm2    = 0.0127170544f;
+    y->cfg.inertia_kgm2    = 0.030f;
     y->cfg.friction_nm     = 0.270447529f;
     y->cfg.viscous_nms     = 0.069239715f;
     y->cfg.forward_raw     = NS_YAW_FORWARD_RAW;

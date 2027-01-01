@@ -15,8 +15,11 @@ extern "C" {
  *   - Outer loop: Head HI14R3 calibrated world yaw (Kp=16, Ki=0.8, Kd=0.18)
  *   - Chassis decoupling: Lower chassis yaw rate feedforward (4 ms LPF)
  *   - Dynamics FF: J*a_world + b*v_rel + fc*sat(v_rel/0.60), capped at 25% t_lim
- *   - Inner loop: residual velocity PI (Kp=0.32, Ki=8.0, imax=1.0)
- *   - 20 kHz hardware MIT: Kp=0, v_des=yaw_ref_rads, Kd=0.60, t_ff=torque_cmd
+ *   - Inner loop: residual velocity PI (Kp=0.77, Ki=16.0, imax=1.0)
+ *   - 20 kHz hardware MIT: Kp=0, v_des=yaw_ref_rads, Kd=1.45, t_ff=torque_cmd
+ *   Velocity loop and inertia FF (J=0.030) rescaled for the heavier Northstar head,
+ *   see ns_gimbal_yaw_init(). The head yaw comes from the Upper's ext_imu_state,
+ *   which the Upper BMI088 fills while the HI14R3 is silent.
  */
 
 #define NS_YAW_ESC_ID            0x008U
