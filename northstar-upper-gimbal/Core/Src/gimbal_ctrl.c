@@ -37,6 +37,7 @@ volatile gimbal_cfg_t g_gimbal_cfg = {
     .pitch_min_deg         = PITCH_CAL_CENTER_DEG - 20.4f,
     .pitch_max_deg         = 17.0f,  /* 抬头软限位 +17°（相对水平，机械止点仍有余量） */
     .pitch_stick_dps       = 180.0f,
+    .pitch_stick_absolute  = 1U,     /* CH3 是不回中的油门杆：杆位置对应俯仰角 */
 
     .pitch_ang_kp          = 17.0f,
     .pitch_vel_kp          = 0.48f,
@@ -76,6 +77,7 @@ static struct {
     float        cruise_offset_deg;
     float        enc_vel_lpf;
     float        ff_rate_lpf;
+    float        stick_abs_lpf;    /* 俯仰杆绝对位置模式：滤波后的目标对地角 (deg) */
     robot_mode_t ff_mode;
 } p_ctx;
 
@@ -322,6 +324,7 @@ void Gimbal_PollCan2Rx(FDCAN_HandleTypeDef *can2, uint32_t now_ms)
         p_ctx.prev_vis_motion = 0U;
         p_ctx.enc_vel_lpf     = 0.0f;
         p_ctx.ff_rate_lpf     = 0.0f;
+        p_ctx.stick_abs_lpf   = ext_imu_state.pitch_up_deg;
     }
     sync_pitch_diag();
 }
@@ -440,9 +443,27 @@ void Gimbal_Update(FDCAN_HandleTypeDef *can2,
                     target_up = pitch_up;
                 }
             } else {
-                if (p_ctx.prev_vis_mode) { target_up = pitch_up; }
+                if (p_ctx.prev_vis_mode) {
+                    target_up           = pitch_up;
+                    p_ctx.stick_abs_lpf = pitch_up;
+                }
                 int16_t stick_p = rc_dbus_apply_deadband(rc->channel[RC_DBUS_CH_PITCH]);
-                if (stick_p != 0) {
+                if (g_gimbal_cfg.pitch_stick_absolute) {
+                    /* 俯仰杆（CH3 油门杆）不回中：杆位置直接对应对地俯仰角。
+                     * 中位 = 水平，推满 = 抬头上限 pitch_max_deg，拉满 = 低头下限 pitch_min_deg。
+                     * 目标先 60 ms 低通滤掉杆抖，再按 pitch_stick_dps 限速；刚使能时按 60 deg/s 慢速到位。 */
+                    float u    = clampf((float)stick_p / (float)RC_DBUS_STICK_SPAN, -1.0f, 1.0f);
+                    float want = (u >= 0.0f) ? (u * enc_max) : (-u * enc_min);
+                    float a    = c_dt / (0.060f + c_dt);
+                    p_ctx.stick_abs_lpf += a * (want - p_ctx.stick_abs_lpf);
+                    float max_dps = p_ctx.auto_level ? 60.0f : g_gimbal_cfg.pitch_stick_dps;
+                    float err     = p_ctx.stick_abs_lpf - target_up;
+                    float step    = clampf(err, -max_dps * c_dt, max_dps * c_dt);
+                    if (p_ctx.auto_level && fabsf(err) < 0.5f) { p_ctx.auto_level = 0U; }
+                    float delta = clampf(target_up + step - pitch_up, -4.0f, 4.0f);
+                    target_up   = pitch_up + clampf(delta, enc_min - enc, enc_max - enc);
+                    vel_ff_rads = (step / c_dt) * GIMBAL_DEG2RAD;
+                } else if (stick_p != 0) {
                     p_ctx.auto_level = 0U;
                     float rate_cmd_dps = ((float)stick_p / (float)RC_DBUS_STICK_SPAN) *
                                          g_gimbal_cfg.pitch_stick_dps;

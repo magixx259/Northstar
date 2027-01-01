@@ -121,6 +121,10 @@ typedef struct {
     float    pitch_inertia_kgm2;
     float    pitch_friction_nm;
     float    pitch_viscous_nms;
+
+    /* 手动挡俯仰杆模式：1 = 杆位置对应对地俯仰角（CH3 为不回中的油门杆），
+     * 0 = 杆偏量对应俯仰角速度 pitch_stick_dps（回中杆用） */
+    uint8_t  pitch_stick_absolute;
 } gimbal_cfg_t;
 
 typedef struct {
