@@ -14,10 +14,10 @@ volatile friction_cfg_t g_friction_cfg = {
     .feeder_interlock = 1U,
     .dir              = { 1, -1 },
     .target_rpm       = 5800.0f,
-    .ramp_up_rpm_s    = 4000.0f,
+    .ramp_up_rpm_s    = 12000.0f,   /* 实测 4000 时升速电流仅 1900/12000；12000 约 0.5 s 到 ready */
     .ramp_down_rpm_s  = 5500.0f,
     .ready_ratio      = 0.88f,
-    .ready_hold_ms    = 150U,
+    .ready_hold_ms    = 80U,
 
     .kp               = 10.0f,
     .ki               = 20.0f,
