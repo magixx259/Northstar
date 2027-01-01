@@ -321,7 +321,9 @@ void ext_imu_init(void)
 
     gpio.Pin = GPIO_PIN_10;
     gpio.Mode = GPIO_MODE_AF_PP;
-    gpio.Pull = GPIO_NOPULL;
+    /* 上拉：HI14R3 未接时 RX 保持空闲高电平。悬空会收到噪声字节，使 rx_bytes 非零，
+     * 主循环据此永远不切到板载 BMI088。 */
+    gpio.Pull = GPIO_PULLUP;
     gpio.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
     gpio.Alternate = GPIO_AF7_USART1;
     HAL_GPIO_Init(GPIOA, &gpio);
