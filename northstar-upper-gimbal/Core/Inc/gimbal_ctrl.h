@@ -35,10 +35,15 @@ extern "C" {
 
 /* 实测水平为零，保留标定轨迹的原机械中心 */
 #ifdef MC02_NORTHSTAR_UPPER
-/* Northstar 上板 Pitch (0x003/0x013) 实测 2027-01-01:
- *   水平 0 位: pos_raw=28623, single_turn_raw_rad=-1.581025 rad
- *   低头下压: pos_raw=29691, single_turn_raw_rad=-1.173609 rad (+23.34 deg -> motor_sign=-1.0f) */
-#define PITCH_ENC_ZERO_RAD    (-1.581025f)
+/* Northstar 上板 Pitch (0x003/0x013) 水平零位:
+ *   2027-01-02 更换电机与云台之间的 3D 打印转接件后重标: 底盘放平, SAFE 挡,
+ *   编码器 pos_raw=29288 时 IMU 对地俯仰为低头 6.65 deg, 反推水平 0 位
+ *   pos_raw≈28984, single_turn_raw_rad=-1.443404 rad。烧录后编码器角与 IMU 差 0.27 deg。
+ *   基准为上板 BMI088 对地角 (未做安装角标定), 不是水平仪。
+ *   旧值 (2027-01-01, 旧转接件): pos_raw=28623, -1.581025 rad; 当时低头下压
+ *   pos_raw=29691 对应 +23.34 deg, 由此定 motor_sign=-1.0f。
+ *   PITCH_CAL_CENTER_* 与软限位都相对零位, 换转接件不用改。 */
+#define PITCH_ENC_ZERO_RAD    (-1.443404f)
 #define PITCH_CAL_CENTER_RAD  (-0.1797976f)
 #define PITCH_CAL_CENTER_DEG  (-10.301646f)
 #else
