@@ -84,6 +84,8 @@ cmake --build --preset Chassis
 
 输出文件为 `build/Chassis/stm32_play.elf`。如果已有其他机器生成的 CMake 缓存，可以用 `cmake --preset Chassis -B build/Chassis-local` 和 `cmake --build build/Chassis-local` 在独立目录编译。
 
+双 MC02 上板用 `NorthstarUpper-Release` 预设编译，**只用 xPack arm-none-eabi-gcc 15.2.1**，`build/firmware/` 里的固件就是用它编的。2027-01-02 用 Arm GNU 13.2.1 编同一份源码，板载 BMI088 每次上电都报配置寄存器读回不一致（`CFG_VERIFY`），上板一直停在 SAFE，原因还没查清。烧录后读 `g_upper_bmi_diag`，确认 `inited` 为 1、`fault_flags` 为 0。
+
 ## 通信与监测
 
 USB CDC 共用一条链路传输云台和雷达数据。上位机接入请看 [云台 MPC 协议](VISION_PROTOCOL.md) 和 [整车通信协议](HOST_PROTOCOL.md)。推荐以 100 Hz 下发 `0x02`（35 字节），以 500 Hz 接收 `0x82`（29 字节）。主动退出或连续 50 ms 未收到合法指令会清零视觉前馈，后续动作取决于[遥控器挡位](#遥控器挡位)。上位机负责判断观测是否过期。
